@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PixelRealm | سرزمین قهرمانان</title>
+    <style>
+        :root { --primary: #a855f7; --secondary: #f472b6; --bg: #0a0510; }
+        body { margin: 0; background: #0a0510; background-image: radial-gradient(circle at center, #1e0b36 0%, #0a0510 100%); font-family: 'Segoe UI', Tahoma, sans-serif; color: #e9d5ff; direction: rtl; overflow-x: hidden; }
+        #stars { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+        nav { width: 100%; padding: 15px 0; background: rgba(20, 10, 35, 0.95); display: flex; justify-content: center; align-items: center; gap: 15px; position: fixed; top: 0; z-index: 1000; border-bottom: 2px solid var(--primary); }
+        nav a { color: #fff; text-decoration: none; font-weight: bold; font-size: 0.9rem; padding: 8px 16px; border-radius: 12px; transition: 0.3s; cursor: pointer; }
+        nav a:hover { background: var(--primary); box-shadow: 0 0 20px var(--primary); }
+        #loginBtn { background: linear-gradient(45deg, var(--primary), var(--secondary)); border: none; color: white !important; box-shadow: 0 4px 15px rgba(168, 85, 247, 0.4); }
+        .hero-section { height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; z-index: 5; }
+        .title { font-size: clamp(3rem, 10vw, 7rem); font-weight: 900; color: #fff; text-shadow: 0 0 30px var(--primary), 0 0 60px var(--primary); margin: 0; letter-spacing: 12px; }
+        .gamemodes-section { padding: 100px 20px; display: flex; flex-direction: column; align-items: center; position: relative; z-index: 5; background: rgba(10, 5, 16, 0.6); }
+        .gamemodes-container { display: flex; gap: 40px; flex-wrap: wrap; justify-content: center; }
+        .mode-card { background: rgba(30, 15, 50, 0.9); border: 2px solid var(--primary); border-radius: 35px; padding: 40px; width: 320px; transition: 0.4s; text-align: center; }
+        .floating-ip-box { position: fixed; bottom: 40px; right: 40px; z-index: 1001; }
+        .ip-card { background: #1a0a2e; border: 2px solid var(--primary); padding: 15px 25px; border-radius: 20px; text-align: center; cursor: pointer; transition: 0.3s; }
+        .ip-card .address { font-size: 1.1rem; font-weight: 900; direction: ltr; color: #fff; display: block; }
+        .auth-section { padding: 100px 20px; display: flex; flex-direction: column; align-items: center; position: relative; z-index: 5; background: rgba(10, 5, 16, 0.6); }
+        .auth-container { background: rgba(30, 15, 50, 0.9); border: 2px solid var(--primary); border-radius: 35px; padding: 40px; width: 400px; max-width: 90%; text-align: center; }
+        .auth-container input { width: 100%; padding: 12px; margin-bottom: 15px; border-radius: 10px; border: 1px solid var(--primary); background: rgba(10, 5, 16, 0.5); color: #fff; box-sizing: border-box; }
+        .auth-container button { width: 100%; padding: 12px; border-radius: 15px; background: linear-gradient(45deg, var(--primary), var(--secondary)); border: none; color: white; font-weight: bold; cursor: pointer; }
+        .toggle-mode { margin-top: 15px; font-size: 0.9rem; }
+        .toggle-mode a { color: var(--secondary); text-decoration: none; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+
+<nav>
+    <a href="#">خبر آپدیت</a>
+    <a href="#">خانه</a>
+    <a href="#">فروشگاه</a>
+    <a href="#">قوانین</a>
+    <a id="loginBtn">ورود</a>
+</nav>
+
+<div class="hero-section">
+    <h1 class="title">PixelRealm</h1>
+    <p style="color: var(--secondary); font-weight: bold; font-size: 1.5rem;">سرزمینی برای قهرمانان</p>
+</div>
+
+<!-- فرم ورود و ثبت نام -->
+<div id="auth-section" class="auth-section" style="display: none;">
+    <div class="auth-container">
+        <h2 id="auth-title">ورود</h2>
+        <form id="auth-form">
+            <input type="email" id="auth-email" placeholder="ایمیل" required>
+            <input type="password" id="auth-password" placeholder="رمز عبور" required>
+            <input type="password" id="auth-confirm-password" placeholder="تکرار رمز عبور" style="display: none;">
+            <button type="submit" id="auth-submit-btn">ورود</button>
+        </form>
+        <p class="toggle-mode" id="toggle-text">
+            حساب کاربری ندارید؟ <a href="#" id="switch-auth">ثبت‌نام کنید</a>
+        </p>
+    </div>
+</div>
+
+<div class="floating-ip-box">
+    <div class="ip-card" onclick="copyIP()">
+        <span style="font-size: 0.7rem; color: var(--secondary); font-weight: bold;">SERVER IP</span>
+        <span class="address">sv3.tgmc.ir:28090</span>
+    </div>
+</div>
+
+<!-- کتابخانه Supabase -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.43.4"></script>
+
+<script>
+    const supabaseUrl = 'https://fqsbkdgzaskuwowbyoiv.ap-northeast-1.supabase.co';
+    const supabaseKey = 'sb_publishable_hU9qelFTgFQF7wMOtBgZRQ_eFo7MDPS';
+    const supabaseClient = supabase.createClient(supabaseUrl, supabaseKey);
+
+    const authSection = document.getElementById('auth-section');
+    const authForm = document.getElementById('auth-form');
+    const authTitle = document.getElementById('auth-title');
+    const authSubmitBtn = document.getElementById('auth-submit-btn');
+    const confirmPassInput = document.getElementById('auth-confirm-password');
+    const switchAuthLink = document.getElementById('switch-auth');
+    const toggleText = document.getElementById('toggle-text');
+    const loginBtnNav = document.getElementById('loginBtn');
+
+    let isSignUpMode = false;
+
+    // تغییر حالت بین ورود و ثبت‌نام
+    switchAuthLink.onclick = (e) => {
+        e.preventDefault();
+        isSignUpMode = !isSignUpMode;
+        
+        if (isSignUpMode) {
+            authTitle.innerText = "ثبت‌نام";
+            authSubmitBtn.innerText = "ایجاد حساب";
+            confirmPassInput.style.display = "block";
+            confirmPassInput.required = true;
+            toggleText.innerHTML = 'حساب دارید؟ <a href="#" id="switch-auth">وارد شوید</a>';
+        } else {
+            authTitle.innerText = "ورود";
+            authSubmitBtn.innerText = "ورود";
+            confirmPassInput.style.display = "none";
+            confirmPassInput.required = false;
+            toggleText.innerHTML = 'حساب کاربری ندارید؟ <a href="#" id="switch-auth">ثبت‌نام کنید</a>';
+        }
+        // اتصال مجدد ایونت چون HTML عوض شده
+        document.getElementById('switch-auth').onclick = switchAuthLink.onclick;
+    };
+
+    // نمایش/مخفی سازی بخش Auth
+    loginBtnNav.onclick = async () => {
+        const { data } = await supabaseClient.auth.getSession();
+        if (data.session) {
+            await supabaseClient.auth.signOut();
+            location.reload();
+        } else {
+            authSection.style.display = authSection.style.display === 'none' ? 'flex' : 'none';
+            authSection.scrollIntoView({ behavior: 'smooth' });
+        }
+    };
+
+    // هندل کردن فرم
+    authForm.onsubmit = async (e) => {
+        e.preventDefault();
+        const email = document.getElementById('auth-email').value;
+        const password = document.getElementById('auth-password').value;
+
+        if (isSignUpMode) {
+            const confirmPass = confirmPassInput.value;
+            if (password !== confirmPass) return alert("رمز عبور همخوانی ندارد!");
+            
+            const { error } = await supabaseClient.auth.signUp({ email, password });
+            if (error) alert(error.message);
+            else alert("ثبت‌نام انجام شد! اگر تایید ایمیل فعال است، ایمیل خود را چک کنید.");
+        } else {
+            const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            if (error) alert(error.message);
+            else {
+                alert("خوش آمدید!");
+                location.reload();
+            }
+        }
+    };
+
+    // چک کردن وضعیت لاگین در شروع
+    async function checkUser() {
+        const { data } = await supabaseClient.auth.getSession();
+        if (data.session) {
+            loginBtnNav.innerText = "خروج (" + data.session.user.email.split('@')[0] + ")";
+            authSection.style.display = 'none';
+        }
+    }
+    checkUser();
+
+    function copyIP() {
+        navigator.clipboard.writeText("sv3.tgmc.ir:28090");
+        alert("آی‌پی کپی شد!");
+    }
+
+    // --- انیمیشن ستاره‌ها (ساده شده برای اجرا) ---
+    const canvas = document.getElementById("stars");
+    const ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+    let stars = Array(150).fill().map(() => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        size: Math.random() * 2
+    }));
+    function draw() {
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle = "#a855f7";
+        stars.forEach(s => {
+            ctx.beginPath(); ctx.arc(s.x, s.y, s.size, 0, Math.PI*2); ctx.fill();
+            s.y = (s.y + 0.2) % canvas.height;
+        });
+        requestAnimationFrame(draw);
+    }
+    draw();
+</script>
+</body>
+</html>
